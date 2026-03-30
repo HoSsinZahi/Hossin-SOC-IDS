@@ -252,3 +252,15 @@ Depuis une machine **Kali** (ou autre attaquant) sur le même réseau interne qu
 ## 8. Licence et cadre d’utilisation
 
 Projet à vocation **académique**. Les outils et scripts d’attaque ne doivent être utilisés que dans un environnement contrôlé et autorisé. Pour toute question sur l’installation, la configuration ou les fonctionnalités, se référer au **Cahier des Charges** (`CAHIER_DES_CHARGES.md`) et au code source (docstrings et commentaires).
+## 🛡️ Documentation & Results
+
+### 📄 Final Project Report
+You can download the full project report here: [ZAHI_EL_HOUSSINE.pdf](./ZAHI_EL_HOUSSINE.pdf)
+
+### 📸 Dashboard Showcase
+
+**1. Normal Monitoring State**
+![Safe State](dashboard_nominal.png)
+
+**2. Critical Alert Detected**
+![Alert State](dashboard_alert.png)
