@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <h1 class="glow-text"><i class="fas fa-shield-alt"></i> HOSSIN CYBER-OPS CENTER</h1>
+    <p class="subtitle">PLATEFORME IDS/IPS INTELLIGENTE - SURVEILLANCE LIVE</p>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    </head>
+<body>
+<div class="system-status-bar">
+    <div class="status-bar-left">
+        <i class="fas fa-terminal"></i>
+        <span>ÉTAT DU SYSTÈME SOC</span>
+    </div>
+    <div class="status-bar-right">
+        <span class="status-bar-online-label">MODE <span>EN LIGNE</span>
+            <span class="rec-indicator" title="En surveillance live"><span class="rec-dot"></span> REC</span>
+        </span>
+        <button id="mute-toggle" class="icon-btn" title="Couper/Activer le son"><i class="fas fa-volume-up"></i></button>
+        <div class="system-status">
+            <div class="status-item">
+                <span class="status-label"><i class="fas fa-network-wired"></i> Sniffer</span>
+                <span class="status-light" id="status-sniffer" data-status="active"></span>
+            </div>
+            <div class="status-item">
+                <span class="status-label"><i class="fas fa-search"></i> Détection</span>
+                <span class="status-light" id="status-detection" data-status="active"></span>
+            </div>
+            <div class="status-item">
+                <span class="status-label"><i class="fas fa-firewall"></i> Pare-feu</span>
+                <span class="status-light" id="status-firewall" data-status="active"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Attack Ticker Banner -->
+    <div class="ticker-container">
+        <div class="ticker-label"><i class="fas fa-angle-right"></i> JOURNAL D'ATTAQUES EN TEMPS RÉEL</div>
+        <div class="ticker-content" id="ticker"></div>
+    </div>
+
+    <header>
+        <div class="header-top">
+            <div>
+                <h1><i class="fas fa-shield-alt"></i> Tableau de bord SOC IDS</h1>
+                <p class="subtitle">Centre d'Opérations de Sécurité – Surveillance d'Intrusion en Temps Réel</p>
+            </div>
+        <div class="health-monitor">
+            <div class="health-item">
+                <div class="health-header">
+                    <span class="health-label"><i class="fas fa-microchip"></i> CPU</span>
+                    <span class="health-value" id="health-cpu">0%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-cpu">
+                        <div class="progress-fill" id="progress-cpu-fill"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="health-item">
+                <div class="health-header">
+                    <span class="health-label"><i class="fas fa-memory"></i> RAM</span>
+                    <span class="health-value" id="health-ram">0%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-ram">
+                        <div class="progress-fill" id="progress-ram-fill"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="health-item">
+                <div class="health-header">
+                    <span class="health-label"><i class="fas fa-tachometer-alt"></i> Paquets/sec</span>
+                    <span class="health-value" id="health-packets">0</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-packets">
+                        <div class="progress-fill" id="progress-packets-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="grid">
+        <!-- Summary Widget -->
+        <section class="card summary-card glass-card">
+            <h2><i class="fas fa-chart-pie"></i> Résumé de Session</h2>
+            <div id="summary">
+                <div class="stat-row">
+                    <span class="stat-label"><i class="fas fa-bell"></i> Alertes Totales:</span>
+                    <span class="stat-value" id="total_alerts">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label"><i class="fas fa-exclamation-circle"></i> Alertes Critiques:</span>
+                    <span class="stat-value critical" id="critical_count">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label"><i class="fas fa-users"></i> Campagnes d'Attaque:</span>
+                    <span class="stat-value" id="campaigns_count">0</span>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label"><i class="fas fa-ban"></i> IPs Bloquées:</span>
+                    <span class="stat-value" id="blocked_count">0</span>
+                </div>
+                <div class="stat-row" style="display:flex; gap:0.5rem; align-items:center;">
+                    <button id="generate-report" class="block-btn" style="background: linear-gradient(135deg,#3b82f6 0%,#2563eb 100%);">Générer Rapport d'Audit</button>
+                    <button id="export-csv" class="block-btn" style="background: linear-gradient(135deg,#06b6d4 0%,#0891b2 100%);">Export CSV</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Attack Type Distribution Chart -->
+        <section class="card glass-card">
+            <h2><i class="fas fa-chart-pie"></i> Distribution des Types d'Attaque</h2>
+            <canvas id="chart-attack-types"></canvas>
+        </section>
+
+        <!-- Attacks Over Time Chart -->
+        <section class="card glass-card">
+            <h2><i class="fas fa-chart-line"></i> Intensité du Trafic</h2>
+            <canvas id="chart-attacks-time"></canvas>
+        </section>
+
+        <!-- Top Attacker IPs Chart -->
+        <section class="card glass-card">
+            <h2><i class="fas fa-globe"></i> Top IPs d'Attaquants</h2>
+            <canvas id="chart-top-attackers"></canvas>
+        </section>
+
+        <!-- Top Attack Types List -->
+        <section class="card glass-card">
+            <h2><i class="fas fa-list"></i> Types d'Attaque Principaux</h2>
+            <ul id="top_attack_types"></ul>
+        </section>
+
+        <!-- Top Source IPs List -->
+        <section class="card glass-card">
+            <h2><i class="fas fa-server"></i> IPs Sources Principales</h2>
+            <ul id="top_sources"></ul>
+        </section>
+
+        <!-- System Monitoring Panel -->
+        <section class="card wide glass-card system-monitoring">
+            <h2><i class="fas fa-heartbeat"></i> Surveillance Système</h2>
+            <div class="monitoring-grid">
+                <div class="monitor-item">
+                    <div class="monitor-header">
+                        <i class="fas fa-microchip"></i>
+                        <span>Utilisation CPU</span>
+                    </div>
+                    <div class="monitor-gauge-container">
+                        <div class="monitor-gauge" id="monitor-cpu">
+                            <div class="gauge-fill-bg"></div>
+                            <div class="gauge-fill-fg" id="monitor-cpu-fill"></div>
+                            <span class="monitor-value" id="monitor-cpu-value">0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="monitor-item">
+                    <div class="monitor-header">
+                        <i class="fas fa-memory"></i>
+                        <span>Utilisation RAM</span>
+                    </div>
+                    <div class="monitor-gauge-container">
+                        <div class="monitor-gauge" id="monitor-ram">
+                            <div class="gauge-fill-bg"></div>
+                            <div class="gauge-fill-fg" id="monitor-ram-fill"></div>
+                            <span class="monitor-value" id="monitor-ram-value">0%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="monitor-item">
+                    <div class="monitor-header">
+                        <i class="fas fa-network-wired"></i>
+                        <span>Taux de Paquets</span>
+                    </div>
+                    <div class="monitor-gauge-container">
+                        <div class="monitor-gauge" id="monitor-packets">
+                            <div class="gauge-fill-bg"></div>
+                            <div class="gauge-fill-fg" id="monitor-packets-fill"></div>
+                            <span class="monitor-value" id="monitor-packets-value">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Blocked IPs -->
+        <section class="card glass-card">
+            <h2><i class="fas fa-shield-alt"></i> IPs Bloquées</h2>
+            <ul id="blocked_ips"></ul>
+        </section>
+
+        <!-- Attack Campaigns -->
+        <section class="card wide glass-card">
+            <h2><i class="fas fa-crosshairs"></i> Campagnes d'Attaque</h2>
+            <div id="campaigns"></div>
+        </section>
+
+        <!-- Priority Alerts -->
+        <section class="card wide glass-card">
+            <h2><i class="fas fa-exclamation-triangle"></i> File d'Attente des Alertes Prioritaires</h2>
+            <div id="priority_alerts"></div>
+        </section>
+
+        <!-- Live Alerts Stream -->
+        <section class="card wide glass-card">
+            <h2><i class="fas fa-stream"></i> Flux d'Alertes en Direct</h2>
+            <div id="alerts"></div>
+        </section>
+
+        <!-- Timeline Visualization -->
+        <section class="card wide glass-card">
+            <h2><i class="fas fa-clock"></i> Chronologie des Attaques</h2>
+            <div id="timeline"></div>
+        </section>
+    </div>
+
+    <!-- Live Terminal View -->
+    <section class="card glass-card" id="terminal-card">
+        <h2><i class="fas fa-terminal"></i> Terminal en Direct</h2>
+        <div id="live-terminal" style="height:220px; overflow:auto; font-family: 'Share Tech Mono', monospace; background: rgba(0,0,0,0.5); padding:0.75rem; border-radius:0.5rem;"></div>
+    </section>
+</div>
+
+<!-- Deep Packet Inspection Modal -->
+<div id="packet-modal" class="modal">
+    <div class="modal-content glass-card">
+        <span class="modal-close">&times;</span>
+        <h2><i class="fas fa-search"></i> Inspection Approfondie des Paquets</h2>
+        <div id="packet-details"></div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>
